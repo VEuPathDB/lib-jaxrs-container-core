@@ -1,4 +1,4 @@
-= Java Containerized Webservice Core
+= Containerized Jax-RS Webservice Core
 :toc: preamble
 :feature-version: 11.0.0
 
