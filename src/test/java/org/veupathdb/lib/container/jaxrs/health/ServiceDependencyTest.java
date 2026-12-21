@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import org.veupathdb.lib.container.jaxrs.health.Dependency.Status;
 import org.veupathdb.lib.container.jaxrs.health.Dependency.TestResult;
+import org.veupathdb.lib.container.jaxrs.providers.DependencyProvider;
 import org.veupathdb.lib.container.jaxrs.utils.net.Pinger;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -19,6 +20,8 @@ class ServiceDependencyTest {
 
   @BeforeEach
   void setUp() {
+    // clear out dependency cache
+    DependencyProvider.shutDown();
     pinger = mock(Pinger.class);
   }
 
@@ -62,15 +65,15 @@ class ServiceDependencyTest {
 
       var res = test.test();
 
-      assertFalse(res.reachable);
-      assertEquals(Status.UNKNOWN, res.status);
+      assertFalse(res.reachable());
+      assertEquals(Status.UNKNOWN, res.status());
     }
 
     @Test
     void testPassthrough() {
       when(pinger.isReachable("foo", 321)).thenReturn(true);
 
-      var value = new TestResult(null, true, Status.UNKNOWN);
+      var value = new TestResult(mock(Dependency.class), true, Status.UNKNOWN);
 
       var test = new ServiceDependency("", "foo", 321) {
         @Override protected TestResult serviceTest() { return value; }
@@ -78,8 +81,8 @@ class ServiceDependencyTest {
 
       test.setPinger(pinger);
 
-      System.out.println(test.test().reachable);
-      System.out.println(test.test().status);
+      System.out.println(test.test().reachable());
+      System.out.println(test.test().status());
 
       assertSame(value, test.test());
     }

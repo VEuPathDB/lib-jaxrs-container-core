@@ -1,12 +1,14 @@
 = Java Containerized Webservice Core
 :toc: preamble
+:feature-version: 11.0.0
 
 image:https://img.shields.io/badge/jdk-21-blueviolet[JDK Version]
 image:https://img.shields.io/github/v/tag/VEuPathDB/lib-jaxrs-container-core?label=%20[GitHub tag (latest SemVer)]
 
 Core functionality for containerized web services based on RAML & JaxRS.
 
-https://veupathdb.github.io/lib-jaxrs-container-core/javadoc/[JavaDocs]
+* https://veupathdb.github.io/lib-jaxrs-container-core/javadoc/[JavaDocs]
+* https://veupathdb.github.io/lib-jaxrs-container-core/kt/[Dokka Docs]
 
 == Usage
 
@@ -16,21 +18,41 @@ TODO
 
 Creating a web server base for a new web service is done by creating a
 entrypoint or "main" class that extends the type
-`org.veupathdb.lib.container.jaxrs.Server`.
+`org.veupathdb.lib.container.jaxrs.server.Server`.
 
 The extending class, as a bare minimum, should instantiate a new instance of
 your extending class and call the inherited method `start(String[] cliArgs)`.
 
+.Java Example
+[%collapsible]
+====
 .Main.java
 [source, java]
 ----
 public class Main extends Server {
-  public static void main(String[] args) {
+  static void main(String[] args) {
     var server = new Main();
     server.start(args);
   }
 }
 ----
+====
+
+.Kotlin Example
+[%collapsible]
+====
+.Main.kt
+[source, kotlin]
+----
+object Main: Server {
+  fun main(args: Array<String>) {
+    val server = Main()
+    server.start(args)
+  }
+}
+----
+====
+
 
 === Enable Site Data access
 

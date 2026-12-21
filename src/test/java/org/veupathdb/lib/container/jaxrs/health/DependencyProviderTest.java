@@ -1,5 +1,6 @@
 package org.veupathdb.lib.container.jaxrs.health;
 
+import org.gusdb.fgputil.db.pool.DatabaseInstance;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -14,32 +15,30 @@ import static org.mockito.Mockito.*;
 
 class DependencyProviderTest {
 
-  DependencyProvider test;
-
   @BeforeEach
-  void setUp() throws Exception {
-    var m = DependencyProvider.class.getDeclaredConstructor();
-    m.setAccessible(true);
-
-    test = m.newInstance();
+  void setUp() {
+    DependencyProvider.shutDown();
   }
 
   @Test
-  @SuppressWarnings("unchecked")
   void register() throws Exception {
-    var dep1 = new FgpDatabaseDependency("foo", "", 123, null, "SELECT 1");
-    var dep2 = new FgpDatabaseDependency("foo", "", 123, null, "SELECT 1");
+    var mockDb = mock(DatabaseInstance.class);
 
-    test.register(dep1);
+    var dep1 = new FgpDatabaseDependency("foo", "", 123, mockDb, "SELECT 1");
+    var dep2 = new FgpDatabaseDependency("foo", "", 123, mockDb, "SELECT 1");
 
-    var f = test.getClass().getDeclaredField("dependencies");
+    DependencyProvider.register(dep1);
+
+    var f = DependencyProvider.INSTANCE.getClass().getDeclaredField("dependencies");
     f.setAccessible(true);
 
-    var foo = (Map<String, Dependency>) f.get(test);
+    @SuppressWarnings("unchecked")
+    var foo = (Map<String, Dependency>) f.get(DependencyProvider.INSTANCE);
 
     assertSame(foo.get("foo"), dep1);
 
-    assertThrows(RuntimeException.class, () -> test.register(dep2));
+    assertThrows(RuntimeException.class, () -> DependencyProvider.register(dep2));
+    DependencyProvider.shutDown();
   }
 
   @Test
@@ -49,13 +48,14 @@ class DependencyProviderTest {
     when(dep.getName()).thenReturn("foo");
     when(dep.test()).thenReturn(val);
 
-    test.register(dep);
-    var res = test.testDependencies();
-    assertSame(res.get(0), val);
+    DependencyProvider.register(dep);
+    var res = DependencyProvider.testDependencies();
+    assertSame(res.getFirst(), val);
+    DependencyProvider.shutDown();
   }
 
   @Test
-  void shutDown() throws Exception {
+  void shutDown() {
     var dep1 = mock(FgpDatabaseDependency.class);
     var dep2 = mock(FgpDatabaseDependency.class);
 
@@ -64,16 +64,11 @@ class DependencyProviderTest {
 
     doThrow(new Exception()).when(dep2).close();
 
-    test.register(dep1);
-    test.register(dep2);
-    test.shutDown();
+    DependencyProvider.register(dep1);
+    DependencyProvider.register(dep2);
+    DependencyProvider.shutDown();
 
     verify(dep1).close();
     verify(dep2).close();
-  }
-
-  @Test
-  void getInstance() {
-    assertSame(DependencyProvider.getInstance(), DependencyProvider.getInstance());
   }
 }

@@ -3,37 +3,28 @@ package org.veupathdb.lib.container.jaxrs.utils.db;
 import org.gusdb.fgputil.db.platform.SupportedPlatform;
 import org.junit.jupiter.api.Test;
 import org.veupathdb.lib.container.jaxrs.config.DbOptionsImpl;
+import org.veupathdb.lib.container.jaxrs.utils.SecretString;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class PostgresConnectionDetailsTest
-{
+public class PostgresConnectionDetailsTest {
   @Test
   public void fromOptionsRaw() {
-    var opts =  new DbOptionsImpl(
-      null, "host", 123, "name", "user", "pass", SupportedPlatform.POSTGRESQL, 1,
-      "displayName", null);
+    var opts = new DbOptionsImpl("displayName", null, "host", 123, "name", "user", new SecretString("pass"), 1, null);
 
-    var bar = new ConnectionDetailsImpl(opts);
+    var bar = ConnectionDetailsUtil.newConnectionDetails(opts);
 
-    assertEquals("name", bar.dbName());
-    assertEquals("host", bar.host());
-    assertEquals("pass", bar.password());
-    assertEquals(1, bar.poolSize());
-    assertEquals(123, bar.port());
-    assertEquals("user", bar.user());
+    assertEquals("name", bar.getDbName());
+    assertEquals("host", bar.getHost());
+    assertEquals("pass", bar.getPassword().getValue());
+    assertEquals(1, bar.getPoolSize());
+    assertEquals(123, bar.getPort());
+    assertEquals("user", bar.getUser());
 
-    assertNotNull(bar.toJdbcString());
-    assertFalse(bar.toJdbcString().isBlank());
+    var conf = ConnectionDetailsUtil.toFgpUtilConfig(bar);
 
-    var conf = bar.toFgpUtilConfig();
-
-    assertEquals(bar.toJdbcString(), conf.getConnectionUrl());
-    assertEquals(bar.user(), conf.getLogin());
-    assertEquals(bar.password(), conf.getPassword());
+    assertEquals(bar.getUser(), conf.getLogin());
+    assertEquals(bar.getPassword().getValue(), conf.getPassword());
     assertEquals(SupportedPlatform.POSTGRESQL, conf.getPlatformEnum());
   }
-
-
-
 }

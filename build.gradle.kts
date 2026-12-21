@@ -1,25 +1,46 @@
-group   = "org.veupathdb.lib"
-version = "10.0.3"
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
   `java-library`
   `maven-publish`
+  alias(libs.plugins.kotlin)
+  alias(libs.plugins.kapt)
+  alias(libs.plugins.dokka)
 }
 
-apply(from = "${projectDir.absolutePath}/test-summary.gradle")
+group = "org.veupathdb.lib"
+version = "11.0.0"
 
 java {
-  sourceCompatibility = JavaVersion.VERSION_21
-  targetCompatibility = JavaVersion.VERSION_21
+  sourceCompatibility = JavaVersion.VERSION_25
+  targetCompatibility = JavaVersion.VERSION_25
 
   withSourcesJar()
   withJavadocJar()
 }
 
+kotlin {
+  compilerOptions {
+    jvmTarget = JvmTarget.JVM_25
+  }
+}
+
+val featureVersion: String = (version as String)
+  .split('.', limit = 3)
+  .let { "${it[0]}.${it[1]}.0" }
+
+dokka {
+  dokkaPublications.html {
+    moduleName = "JaxRS Containerized Service Core Lib"
+    moduleVersion = featureVersion
+    outputDirectory = layout.projectDirectory.dir("docs/kt/$featureVersion")
+  }
+}
+
 repositories {
   maven {
     name = "GitHubPackages"
-    url  = uri("https://maven.pkg.github.com/veupathdb/maven-packages")
+    url = uri("https://maven.pkg.github.com/veupathdb/maven-packages")
     credentials {
       username = project.findProperty("gpr.user") as String? ?: System.getenv("GITHUB_USERNAME")
       password = project.findProperty("gpr.key") as String? ?: System.getenv("GITHUB_TOKEN")
@@ -35,7 +56,7 @@ repositories {
 tasks.register<Javadoc>("updateJavadocs") {
   source = sourceSets["main"].allJava
   classpath = sourceSets["main"].runtimeClasspath
-  setDestinationDir(file("docs/javadoc"))
+  destinationDir = file("docs/javadoc")
 }
 
 dependencies {
@@ -45,14 +66,13 @@ dependencies {
 
   api(libs.bundles.jersey)
   api(platform(libs.jackson.bom))
-  api(libs.bundles.jackson)
+  api(libs.bundles.json)
 
   implementation(libs.vpdb.fgputil)
   implementation(libs.vpdb.ldap)
   implementation(libs.vpdb.jackson.pojo)
 
   implementation(libs.bundles.log4j)
-  implementation(libs.cli.code)
   implementation(libs.metrics.prometheus.client)
   implementation(libs.metrics.prometheus.common)
   implementation(libs.uid)
@@ -60,12 +80,12 @@ dependencies {
   runtimeOnly(libs.db.oracle)
   runtimeOnly(libs.db.postgres)
 
-  annotationProcessor(libs.cli.processor)
+  testImplementation(kotlin("test"))
 }
 
 tasks.jar {
   manifest {
-    attributes["Implementation-Title"]   = project.name
+    attributes["Implementation-Title"] = project.name
     attributes["Implementation-Version"] = project.version
   }
 }
@@ -92,7 +112,7 @@ publishing {
   repositories {
     maven {
       name = "GitHub"
-      url  = uri("https://maven.pkg.github.com/veupathdb/maven-packages")
+      url = uri("https://maven.pkg.github.com/veupathdb/maven-packages")
       credentials {
         username = project.findProperty("gpr.user") as String? ?: System.getenv("GITHUB_USERNAME")
         password = project.findProperty("gpr.key") as String? ?: System.getenv("GITHUB_TOKEN")
