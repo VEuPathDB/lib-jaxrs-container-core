@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "org.veupathdb.lib"
-version = "11.0.0"
+version = "11.0.0-SNAPSHOT"
 
 java {
   sourceCompatibility = JavaVersion.VERSION_25
@@ -31,7 +31,6 @@ val featureVersion: String = (version as String)
 
 dokka {
   dokkaPublications.html {
-    moduleName = "JaxRS Containerized Service Core Lib"
     moduleVersion = featureVersion
     outputDirectory = layout.projectDirectory.dir("docs/kt/$featureVersion")
   }
